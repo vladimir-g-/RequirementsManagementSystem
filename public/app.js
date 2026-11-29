@@ -1077,7 +1077,39 @@ async function openModal(item = null) {
     };
   });
   const getDraftLinks = item ? () => [] : bindNewRequirementLinks(state.filters.projectId);
-  document.querySelector('#requirement-form').onsubmit = async (event) => { event.preventDefault(); const body = Object.fromEntries(new FormData(event.currentTarget)); body.projectId = item?.projectId || state.filters.projectId; if (item) body.version = item.version; else body.links = getDraftLinks(); try { await api(item ? `/api/requirements/${item.id}` : '/api/requirements', { method: item ? 'PUT' : 'POST', body: JSON.stringify(body) }); close(); await refresh(); } catch (error) { document.querySelector('#form-error').textContent = error.message; } };
+  document.querySelector('#requirement-form').onsubmit = async (event) => {
+    event.preventDefault();
+    const body = Object.fromEntries(new FormData(event.currentTarget));
+    body.projectId = item?.projectId || state.filters.projectId;
+    if (item) body.version = item.version;
+    else body.links = getDraftLinks();
+    const errorElement = document.querySelector('#form-error');
+    try {
+      const result = await api(item ? `/api/requirements/${item.id}` : '/api/requirements', {
+        method: item ? 'PUT' : 'POST',
+        body: JSON.stringify(body)
+      });
+      if (!result.requirement || (item && result.requirement.id !== item.id)) throw new Error('Сервер не подтвердил сохранение требования');
+      close();
+      try {
+        await refresh();
+      } catch (error) {
+        alert(`Требование сохранено, но список не удалось обновить: ${error.message}`);
+      }
+    } catch (error) {
+      if (error.status === 404) {
+        close();
+        try {
+          await refresh();
+        } catch (refreshError) {
+          console.error('Не удалось обновить список требований:', refreshError);
+        }
+        showModalMessage(error.message);
+        return;
+      }
+      errorElement.textContent = error.message;
+    }
+  };
   if (item) bindRequirementLinks(item, initialLinks);
 }
 async function deleteRequirement(id) { if (!confirm('Удалить это требование?')) return; await api(`/api/requirements/${id}`, { method: 'DELETE' }); await refresh(); }

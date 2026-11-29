@@ -376,6 +376,7 @@ test('allows update without read and rejects stale requirement updates', async (
     body: { version: listed.payload.requirements.find((item) => item.id === 'requirement-a').version, description: 'Stale update', type: 'functional', priority: 'medium', status: 'new' }
   });
   assert.equal(staleUpdate.status, 409);
+  assert.match(staleUpdate.payload.error, /Закройте и откройте карточку/);
   assert.equal(server.store.data.requirements.find((item) => item.id === 'requirement-a').description, 'First update');
 });
 

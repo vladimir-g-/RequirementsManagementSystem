@@ -681,7 +681,7 @@ export async function createApp({ port, publicDir, store, config, auth }) {
         const input = await readBody(request);
         if (!Number.isSafeInteger(input.version) || input.version < 1) return sendJson(response, 400, { error: 'Укажите актуальную версию требования' });
         const currentVersion = requirement.version ?? 1;
-        if (input.version !== currentVersion) return sendJson(response, 409, { error: 'Требование изменено другим пользователем. Обновите данные и повторите изменение' });
+        if (input.version !== currentVersion) return sendJson(response, 409, { error: 'Требование изменено другим пользователем. Закройте и откройте карточку, чтобы получить актуальные данные, и повторите изменение' });
         const updated = { ...requirement, ...input, id: requirement.id, number: requirement.number, projectId: requirement.projectId, version: currentVersion + 1 };
         if (!input.description || !validValue('types', input.type, configs) || !validValue('priorities', input.priority, configs) || !validValue('statuses', input.status, configs) || !validOptionalValue('complexities', input.complexity, configs)) return sendJson(response, 400, { error: 'Заполните обязательные поля корректными значениями' });
         if (input.groupId && !groupForProject(input.groupId, requirement.projectId)) return sendJson(response, 400, { error: 'Указана неизвестная группа' });
