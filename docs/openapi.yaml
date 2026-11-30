@@ -1318,7 +1318,7 @@ components:
     SearchQuery:
       name: search
       in: query
-      description: Поиск по номеру, описанию и типу требования
+      description: Поиск по краткому и подробному описанию требования без учёта регистра
       schema:
         type: string
     TypeQuery:

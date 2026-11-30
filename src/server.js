@@ -594,7 +594,7 @@ export async function createApp({ port, publicDir, store, config, auth }) {
         const search = (url.searchParams.get('search') || '').toLowerCase();
         const filters = ['type', 'priority', 'status', 'complexity', 'release'].reduce((result, key) => { result[key] = url.searchParams.getAll(key); return result; }, {});
         const projectRequirements = visibleRequirements(user, store.data.requirements).filter((item) => !projectId || item.projectId === projectId);
-        const requirements = projectRequirements.filter((item) => Object.entries(filters).every(([key, values]) => !values.length || values.includes(item[key])) && (!search || `${item.number} ${item.description} ${configs.types.find((type) => type.id === item.type)?.name || item.type} ${item.type}`.toLowerCase().includes(search)))
+        const requirements = projectRequirements.filter((item) => Object.entries(filters).every(([key, values]) => !values.length || values.includes(item[key])) && (!search || (item.description || '').toLowerCase().includes(search) || (item.detailsMarkdown || '').toLowerCase().includes(search)))
           .map((item) => ({ ...item, version: item.version ?? 1 }));
         const releases = [...new Set(projectRequirements.map((item) => item.release).filter(Boolean))].sort((first, second) => first.localeCompare(second, 'ru', { numeric: true }));
         return sendJson(response, 200, { requirements, releases });
