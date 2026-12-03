@@ -27,8 +27,8 @@ All schema documentation resides in **requirements/tables/**:
 
 After every schema change, always update **all** applicable files:
 
-1. **requirements/tables/<table-name>.md** — the table card (create it from `templates/table.md` if the file does not exist yet).
-2. **requirements/tables/OVERVIEW.md** — add a new table to the list (or update/keep the existing entry); keep the entry description in sync with the table's purpose.
+1. **docs/tables-descriptions/<table-name>.md** — the table card (create it from `templates/table.md` if the file does not exist yet).
+2. **docs/tables-descriptions/OVERVIEW.md** — add a new table to the list (or update/keep the existing entry); keep the entry description in sync with the table's purpose.
 
 ## Rules
 
