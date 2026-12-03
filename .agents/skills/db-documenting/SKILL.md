@@ -18,10 +18,10 @@ Run this skill after every database structure change in a task:
 
 ## Where the documentation lives
 
-All schema documentation resides in **requirements/tables/**:
+All schema documentation resides in **docs/tables-descriptions/**:
 
-- **One table — one file.** Each table has its own markdown file named after the table: `requirements/tables/<table-name>.md`. Never combine multiple tables in one file.
-- **requirements/tables/OVERVIEW.md** — the specification of all tables: a list of every documented table with a link to its table file. Create it from `templates/overview.md` if it does not exist.
+- **One table — one file.** Each table has its own markdown file named after the table: `docs/tables-descriptions/<table-name>.md`. Never combine multiple tables in one file.
+- **docs/tables-descriptions/OVERVIEW.md** — the specification of all tables: a list of every documented table with a link to its table file. Create it from `templates/overview.md` if it does not exist.
 
 ## What to update
 
