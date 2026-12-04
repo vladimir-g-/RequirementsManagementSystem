@@ -38,13 +38,14 @@ After every schema change, always update **all** applicable files:
 - In OVERVIEW.md, link each table entry to its file with a relative markdown link: `[<table-name>](<table-name>.md)`.
 - File and table names are case-sensitive: `<table-name>.md` must match the actual table name exactly (e.g. `order_items.md` for the `order_items` table).
 - Do not delete existing content from table cards without a reason: when a field changes, update its row and add a changelog entry; when a field is removed, delete it and add a changelog entry. When a table is dropped, delete its file and remove its entry from OVERVIEW.md.
+- Replace only `{{...}}` placeholders in the table template; all other text, including section headings, is literal and must be preserved.
 - Do not modify the schema itself within this skill — documentation only.
 
 ## Table card format
 
-Follow the template in /templates/table.md file.
+Follow the template in `templates/table.md` (see `templates/table.example.md` for a filled-in card). Only `{{...}}` fragments are placeholders and must be replaced with actual values. Everything else in the template — headings after `#`, labels, table headers — is literal and must be kept exactly as written. Explanations in HTML comments are guidance for the author and are not copied into the finished card.
 
-1. **Table name** — the actual name in the database.
+1. **Table name** — the actual name in the database, substituted into the heading `# Таблица: <name>`.
 2. **Purpose** — 1–3 sentences: what the table stores, who uses it.
 3. **Fields** — a table with columns information.
    - "Required" means NOT NULL (for the primary key, write "yes (PK)").

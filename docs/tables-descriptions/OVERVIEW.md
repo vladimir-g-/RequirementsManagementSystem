@@ -28,8 +28,9 @@
 - `user_project_permissions` связывает `users` и `projects` и хранит флаги прав.
 - `schema_migrations` и `data_imports` — служебные таблицы, не связанные внешними ключами с прикладными данными.
 
-## Change history
+## История изменений
 
-| Version | Date | Change |
+| Версия | Дата | Изменение |
 |---|---|---|
 | 1.0 | 2026-12-02 | Initial version: описаны все таблицы текущей схемы — `projects`, `requirement_types`, `users`, `user_project_permissions`, `requirement_groups`, `requirements`, `requirement_prefixes`, `requirement_link_types`, `requirement_links`, `requirement_statuses`, `requirement_priorities`, `requirement_complexities`, `data_imports`, `schema_migrations`. |
+| 1.1 | 2026-12-04 | Карточки всех таблиц приведены к новому шаблону (`templates/table.md`): разделы «Назначение», «Описание полей», «Связи», «История изменений»; колонки полей и истории изменений переведены на русские названия; заголовки карточек оформлены как `# Таблица: <name>`. |

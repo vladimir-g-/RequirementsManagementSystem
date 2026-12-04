@@ -1,12 +1,12 @@
-# requirements
+# Таблица: requirements
 
-# Purpose
+# Назначение
 
 Требования проектов — основная сущность системы. Таблица хранит краткое и подробное описание требования, его классификацию (тип, приоритет, сложность, статус), принадлежность к проекту и группе, номер релиза и версию для контроля параллельных изменений.
 
-# Fields
+# Описание полей
 
-| # | Field name | Field Type | Required | Unique | Description |
+| # | Имя поля | Тип поля | Обязательность | Уникальность | Описание |
 |---|---|---|---|---|---|
 | 1 | id | text | yes (PK) | yes | Стабильный идентификатор требования. Используется в связях между требованиями и в API. |
 | 2 | number | text | yes | yes (в рамках проекта) | Номер требования, автоматически формируемый по шаблону `<префикс>-<порядковый номер>`. Уникален в пределах проекта (ограничение `UNIQUE (project_id, number)`) и не меняется после создания. |
@@ -24,7 +24,7 @@
 
 Составное ограничение `UNIQUE (id, project_id)` служит целью внешних ключей из таблицы `requirement_links`. Индексы `requirements_project_type_idx`, `requirements_project_status_idx` и `requirements_group_idx` ускоряют фильтрацию по типу, статусу и группе.
 
-# Links
+# Связи
 
 - FK: `type_id` → `requirement_types.id` (ON DELETE RESTRICT)
 - FK: `priority` → `requirement_priorities.id` (ON DELETE RESTRICT)
@@ -34,8 +34,9 @@
 - FK: `(group_id, project_id)` → `requirement_groups(id, project_id)` (ON DELETE RESTRICT, DEFERRABLE INITIALLY DEFERRED)
 - На `(id, project_id)` ссылается таблица `requirement_links`.
 
-# Change history
+# История изменений
 
-| Version | Date | Change |
+| Версия | Дата | Изменение |
 |---|---|---|
 | 1.0 | 2026-12-02 | Initial version. Учтены изменения миграции `003_requirement_reference_data.sql`: `complexity` стал nullable, добавлены внешние ключи на справочники статусов, приоритетов и сложности. |
+| 1.1 | 2026-12-04 | Карточка приведена к новому шаблону: русские заголовки разделов и колонок, заголовок оформлен как `# Таблица: requirements`. |

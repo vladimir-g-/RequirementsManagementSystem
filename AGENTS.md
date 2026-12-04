@@ -14,6 +14,7 @@ This project follows a requirements-driven development approach.
 
 - Use the `system-analyst` skill for requirements elicitation, analysis, specification, modification, validation, and traceability.
 - Use the coding agent's capabilities for software design, implementation, debugging, refactoring, and testing.
+- Use the `db-documenting` skill if any table is created, modified or deleted.
 - Do not modify approved requirements without explicit user authorization.
 - If implementation reveals a requirements gap, report it and request clarification.
 
