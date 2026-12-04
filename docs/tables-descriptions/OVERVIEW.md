@@ -19,6 +19,173 @@
 | [data_imports](data_imports.md) | Журнал импорта JSON-снимков, защищающий от повторного и смешанного импорта. |
 | [schema_migrations](schema_migrations.md) | Служебный журнал применённых SQL-миграций. |
 
+## Схема таблиц (PlantUML)
+
+Диаграмма отражает текущую схему БД: поля, первичные и внешние ключи, кратность связей. Источник — SQL-миграции в `database/migrations` и определение `schema_migrations` в `src/database.js`. Для отображения нужен PlantUML-совместимый рендерер.
+
+```plantuml
+@startuml
+hide circle
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 50
+
+entity "projects" as projects {
+  * id : text <<PK>>
+  --
+  * name : text
+  * code : text
+  * sort_order : integer
+}
+
+entity "users" as users {
+  * id : text <<PK>>
+  --
+  * username : text
+  * password_hash : text
+  * name : text
+  * role : text
+  * sort_order : integer
+}
+
+entity "user_project_permissions" as permissions {
+  * user_id : text <<PK,FK>>
+  * project_id : text <<PK,FK>>
+  --
+  * can_create : boolean
+  * can_read : boolean
+  * can_update : boolean
+  * can_delete : boolean
+  * sort_order : integer
+}
+
+entity "requirement_groups" as req_groups {
+  * id : text <<PK>>
+  --
+  * name : text
+  * project_id : text <<FK>>
+  parent_id : text <<FK>>
+  * sort_order : integer
+}
+
+entity "requirements" as requirements {
+  * id : text <<PK>>
+  --
+  * number : text
+  * description : text
+  * details_markdown : text
+  * type_id : text <<FK>>
+  * priority : text <<FK>>
+  complexity : text <<FK>>
+  * status : text <<FK>>
+  * release : text
+  * project_id : text <<FK>>
+  group_id : text <<FK>>
+  * version : integer
+  * sort_order : integer
+}
+
+entity "requirement_types" as req_types {
+  * id : text <<PK>>
+  --
+  * name : text
+  * sort_order : integer
+}
+
+entity "requirement_statuses" as req_statuses {
+  * id : text <<PK>>
+  --
+  * name : text
+  * sort_order : integer
+}
+
+entity "requirement_priorities" as req_priorities {
+  * id : text <<PK>>
+  --
+  * name : text
+  * sort_order : integer
+}
+
+entity "requirement_complexities" as req_complexities {
+  * id : text <<PK>>
+  --
+  * name : text
+  * sort_order : integer
+}
+
+entity "requirement_prefixes" as prefixes {
+  * project_id : text <<PK,FK>>
+  * type_id : text <<PK,FK>>
+  --
+  * prefix : text
+}
+
+entity "requirement_link_types" as link_types {
+  * id : text <<PK>>
+  --
+  * name : text
+  * directed : boolean
+  * sort_order : integer
+}
+
+entity "requirement_links" as links {
+  * id : text <<PK>>
+  --
+  * project_id : text <<FK>>
+  * requirement_a_id : text <<FK>>
+  * requirement_b_id : text <<FK>>
+  * type_id : text <<FK>>
+  * sort_order : integer
+}
+
+entity "data_imports" as imports {
+  * fingerprint : text <<PK>>
+  --
+  * source : text
+  * imported_at : timestamp with time zone
+}
+
+entity "schema_migrations" as migrations {
+  * version : text <<PK>>
+  --
+  * applied_at : timestamp with time zone
+}
+
+note bottom of imports : Внешних ключей нет
+note bottom of migrations : Внешних ключей нет
+
+projects ||--o{ permissions : "project_id"
+users ||--o{ permissions : "user_id"
+
+projects ||--o{ req_groups : "project_id"
+req_groups |o--o{ req_groups : "parent_id, project_id"
+
+projects ||--o{ requirements : "project_id"
+req_groups |o--o{ requirements : "group_id, project_id"
+req_types ||--o{ requirements : "type_id"
+req_statuses ||--o{ requirements : "status"
+req_priorities ||--o{ requirements : "priority"
+req_complexities |o--o{ requirements : "complexity"
+
+projects ||--o{ prefixes : "project_id"
+req_types ||--o{ prefixes : "type_id"
+
+projects ||--o{ links : "project_id"
+link_types ||--o{ links : "type_id"
+requirements ||--o{ links : "requirement_a_id, project_id"
+requirements ||--o{ links : "requirement_b_id, project_id"
+
+legend right
+  Маркер * — обязательное поле (NOT NULL)
+  Поле без маркера — допускает NULL
+  Связь || — ровно одна запись
+  Связь |o — ноль или одна запись
+  Связь o{ — ноль или много записей
+endlegend
+
+@enduml
+```
+
 ## Схема связей
 
 - `projects` — корневая сущность: на неё ссылаются права пользователей, группы, требования, префиксы и связи.
@@ -34,3 +201,4 @@
 |---|---|---|
 | 1.0 | 2026-12-02 | Initial version: описаны все таблицы текущей схемы — `projects`, `requirement_types`, `users`, `user_project_permissions`, `requirement_groups`, `requirements`, `requirement_prefixes`, `requirement_link_types`, `requirement_links`, `requirement_statuses`, `requirement_priorities`, `requirement_complexities`, `data_imports`, `schema_migrations`. |
 | 1.1 | 2026-12-04 | Карточки всех таблиц приведены к новому шаблону (`templates/table.md`): разделы «Назначение», «Описание полей», «Связи», «История изменений»; колонки полей и истории изменений переведены на русские названия; заголовки карточек оформлены как `# Таблица: <name>`. |
+| 1.2 | 2026-12-04 | Добавлена PlantUML-диаграмма таблиц со связями: поля, первичные и внешние ключи, кратность связей. |
