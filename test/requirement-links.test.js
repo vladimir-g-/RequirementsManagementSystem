@@ -425,3 +425,56 @@ test('restores a requirement when persistence fails during update or delete', as
     typeId: 'link-related-to'
   }]);
 });
+
+test('serves actual related requirement data and reports deleted or unreadable targets (FR-0040)', async (t) => {
+  const server = await createTestServer(t);
+  const editor = await server.login('editor');
+  const reader = await server.login('reader');
+  const deleter = await server.login('deleter');
+
+  const createdLink = await server.request(editor, '/api/requirement-links', {
+    method: 'POST',
+    body: { requirementAId: 'requirement-a', requirementBId: 'requirement-b', typeId: 'link-clarifies' }
+  });
+  assert.equal(createdLink.status, 201);
+
+  const cardBBeforeUpdate = await server.request(editor, '/api/requirements/requirement-b');
+  const updatedB = await server.request(editor, '/api/requirements/requirement-b', {
+    method: 'PUT',
+    body: {
+      version: cardBBeforeUpdate.payload.requirement.version,
+      description: 'Updated related requirement',
+      detailsMarkdown: 'Actual related details',
+      type: 'functional',
+      priority: 'medium',
+      status: 'new',
+      release: '2.0'
+    }
+  });
+  assert.equal(updatedB.status, 200);
+
+  const cardA = await server.request(reader, '/api/requirements/requirement-a');
+  assert.equal(cardA.status, 200);
+  assert.equal(cardA.payload.links[0].requirementB.id, 'requirement-b');
+  assert.equal(cardA.payload.links[0].requirementB.description, 'Updated related requirement');
+
+  const cardB = await server.request(reader, '/api/requirements/requirement-b');
+  assert.equal(cardB.status, 200);
+  assert.equal(cardB.payload.requirement.number, 'ONE-002');
+  assert.equal(cardB.payload.requirement.description, 'Updated related requirement');
+  assert.equal(cardB.payload.requirement.detailsMarkdown, 'Actual related details');
+  assert.equal(cardB.payload.requirement.release, '2.0');
+  assert.equal(cardB.payload.requirement.version, 2);
+  assert.equal(cardB.payload.links[0].requirementA.id, 'requirement-a');
+
+  assert.equal((await server.request(deleter, '/api/requirements/requirement-b', { method: 'DELETE' })).status, 200);
+  assert.equal((await server.request(reader, '/api/requirements/requirement-b')).status, 404);
+  assert.deepEqual((await server.request(reader, '/api/requirements/requirement-a/links')).payload.links, []);
+  const updatedList = await server.request(reader, '/api/requirements?projectId=project-one');
+  assert.equal(updatedList.status, 200);
+  assert.equal(updatedList.payload.requirements.some((requirement) => requirement.id === 'requirement-b'), false);
+
+  server.store.data.users.find((user) => user.id === 'reader').projectPermissions['project-one'] = { create: false, read: false, update: false, delete: false };
+  assert.equal((await server.request(reader, '/api/requirements/requirement-a')).status, 403);
+  assert.deepEqual((await server.request(reader, '/api/requirements?projectId=project-one')).payload, { requirements: [], releases: [] });
+});

@@ -812,7 +812,10 @@ function requirementLinksMarkup(item, links, linkTypes, manageLinks) {
     const relationship = type?.directed
       ? `<span class="related-link-direction">A (${esc(link.requirementA?.number || '—')}) → B (${esc(link.requirementB?.number || '—')})</span>`
       : '';
-    return `<tr><td>${esc(other?.number || 'Требование недоступно')}</td><td>${esc(other?.description || '')}</td><td><span>${esc(type?.name || 'Тип удалён')}</span>${relationship}</td><td>${manageLinks ? `<button type="button" class="icon-button delete related-link-delete" data-link-id="${esc(link.id)}" title="Удалить связь" aria-label="Удалить связь">×</button>` : ''}</td></tr>`;
+    const numberCell = other?.id
+      ? `<button type="button" class="requirement-number related-requirement-number" data-id="${esc(other.id)}" title="Открыть карточку связанного требования">${esc(other.number)}</button>`
+      : esc(other?.number || 'Требование недоступно');
+    return `<tr><td>${numberCell}</td><td>${esc(other?.description || '')}</td><td><span>${esc(type?.name || 'Тип удалён')}</span>${relationship}</td><td>${manageLinks ? `<button type="button" class="icon-button delete related-link-delete" data-link-id="${esc(link.id)}" title="Удалить связь" aria-label="Удалить связь">×</button>` : ''}</td></tr>`;
   }).join('');
   const creationControls = manageLinks
     ? `<div class="related-link-create"><div class="field"><label for="related-requirement-search">Требование</label><input id="related-requirement-search" autocomplete="off" placeholder="Найти по номеру или описанию"><div id="link-search-results" class="link-search-results" role="listbox"></div></div><div class="field"><label for="related-link-type">Тип связи</label><select id="related-link-type">${linkTypes.length ? optionList(linkTypes, linkTypes[0].id) : '<option value="">Типы связей не настроены</option>'}</select></div><button type="button" class="primary" id="add-related-link" disabled>Добавить связь</button></div>`
@@ -907,7 +910,7 @@ function bindNewRequirementLinks(projectId) {
   }
   return () => links.map(({ requirementId, typeId }) => ({ requirementId, typeId }));
 }
-async function bindRequirementLinks(item, initialLinks) {
+async function bindRequirementLinks(item, initialLinks, confirmNavigation = () => true) {
   if (!item) return;
   const section = document.querySelector('#related-requirements');
   const manageLinks = can('update');
@@ -915,14 +918,50 @@ async function bindRequirementLinks(item, initialLinks) {
   let linkTypes = [];
   let selectedRequirement = null;
   let searchSequence = 0;
+  let message = '';
+  const showMessage = (text) => {
+    message = text;
+    const error = section.querySelector('#related-link-error');
+    if (error) error.textContent = message;
+  };
+  const navigate = async (targetId) => {
+    if (!targetId || targetId === item.id) return;
+    if (!confirmNavigation()) return;
+    let target;
+    try {
+      target = await api(`/api/requirements/${targetId}`);
+    } catch (error) {
+      if (error.status === 404) {
+        await load(true);
+        showMessage(error.message);
+        try { await refresh(); } catch (refreshError) { console.error('Не удалось обновить список требований:', refreshError); }
+        return;
+      }
+      if (error.status === 403) {
+        document.querySelector('#modal')?.remove();
+        try { await refresh(); } catch (refreshError) { console.error('Не удалось обновить список требований:', refreshError); }
+        showModalMessage(error.message);
+        return;
+      }
+      showMessage(error.message);
+      return;
+    }
+    document.querySelector('#modal')?.remove();
+    await openModal(target.requirement, target.links);
+  };
   const render = () => {
     section.innerHTML = requirementLinksMarkup(item, links, linkTypes, manageLinks);
+    section.querySelectorAll('.related-requirement-number').forEach((button) => {
+      button.onclick = () => navigate(button.dataset.id);
+    });
+    const errorElement = section.querySelector('#related-link-error');
+    if (errorElement) errorElement.textContent = message;
     if (!manageLinks) return;
     const searchInput = document.querySelector('#related-requirement-search');
     const addButton = document.querySelector('#add-related-link');
     const typeSelect = document.querySelector('#related-link-type');
     const searchResults = document.querySelector('#link-search-results');
-    const error = document.querySelector('#related-link-error');
+    const error = errorElement;
     const refreshAddButton = () => { addButton.disabled = !selectedRequirement || !typeSelect.value; };
     const search = debounce(async () => {
       const query = searchInput.value.trim();
@@ -949,10 +988,10 @@ async function bindRequirementLinks(item, initialLinks) {
           };
         });
       } catch (requestError) {
-        if (sequence === searchSequence) error.textContent = requestError.message;
+        if (sequence === searchSequence) showMessage(requestError.message);
       }
     }, 250);
-    searchInput.oninput = () => { error.textContent = ''; search(); };
+    searchInput.oninput = () => { message = ''; error.textContent = ''; search(); };
     typeSelect.onchange = refreshAddButton;
     addButton.onclick = async () => {
       if (!selectedRequirement || !typeSelect.value) return;
@@ -965,9 +1004,10 @@ async function bindRequirementLinks(item, initialLinks) {
         selectedRequirement = null;
         searchInput.value = '';
         searchResults.innerHTML = '';
+        message = '';
         await load(true);
       } catch (requestError) {
-        error.textContent = requestError.message;
+        showMessage(requestError.message);
         refreshAddButton();
       }
     };
@@ -976,9 +1016,10 @@ async function bindRequirementLinks(item, initialLinks) {
         if (!confirm('Удалить связь между требованиями?')) return;
         try {
           await api(`/api/requirement-links/${button.dataset.linkId}`, { method: 'DELETE' });
+          message = '';
           await load(true);
         } catch (requestError) {
-          error.textContent = requestError.message;
+          showMessage(requestError.message);
         }
       };
     });
@@ -1004,9 +1045,9 @@ function showModalMessage(message) {
   document.querySelector('#close').onclick = close;
   document.querySelector('#cancel').onclick = close;
 }
-async function openModal(item = null) {
-  let initialLinks = null;
-  if (item) {
+async function openModal(item = null, prefetchedLinks = undefined) {
+  let initialLinks = prefetchedLinks;
+  if (item && prefetchedLinks === undefined) {
     try {
       const result = await api(`/api/requirements/${item.id}`);
       item = result.requirement;
@@ -1046,6 +1087,13 @@ async function openModal(item = null) {
   document.querySelector('#requirement-form .modal-header h2').remove();
   const modal = document.querySelector('#modal'); const close = () => modal.remove(); document.querySelector('#close').onclick = close; document.querySelector('#cancel').onclick = close; document.querySelector('input[name="number"]').readOnly = true;
   if (readOnly) document.querySelectorAll('#requirement-form input, #requirement-form select, #requirement-form textarea, #requirement-form button:not(#close):not(#cancel)').forEach((control) => { control.disabled = true; });
+  const requirementForm = document.querySelector('#requirement-form');
+  const initialFormState = new URLSearchParams(new FormData(requirementForm)).toString();
+  const confirmNavigation = () => {
+    const currentFormState = new URLSearchParams(new FormData(requirementForm)).toString();
+    if (readOnly || currentFormState === initialFormState) return true;
+    return confirm('В текущей карточке есть несохранённые изменения. При переходе к карточке связанного требования они будут потеряны. Продолжить?');
+  };
   const editor = document.querySelector('#details-markdown'); const preview = document.querySelector('#markdown-preview'); const updatePreview = () => { preview.innerHTML = markdownToHtml(editor.value); };
   const previewToggle = document.querySelector('#preview-toggle');
   const modeSwitch = document.createElement('div');
@@ -1110,7 +1158,7 @@ async function openModal(item = null) {
       errorElement.textContent = error.message;
     }
   };
-  if (item) bindRequirementLinks(item, initialLinks);
+  if (item) bindRequirementLinks(item, initialLinks, confirmNavigation);
 }
 async function deleteRequirement(id) { if (!confirm('Удалить это требование?')) return; await api(`/api/requirements/${id}`, { method: 'DELETE' }); await refresh(); }
 
